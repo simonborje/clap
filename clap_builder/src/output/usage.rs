@@ -139,7 +139,7 @@ impl Usage<'_> {
 
         self.write_arg_usage(styled, used, true);
 
-        if self.cmd.is_subcommand_required_set() {
+        if self.needs_command_tag(used) {
             let value_name = self
                 .cmd
                 .get_subcommand_value_name()
@@ -198,6 +198,35 @@ impl Usage<'_> {
                 let _ = write!(styled, "{placeholder}[{value_name}]{placeholder:#}",);
             }
         }
+    }
+
+    // Determines if we need the `<COMMAND>` tag in the usage string
+    fn needs_command_tag(&self, used: &[Id]) -> bool {
+        debug!("Usage::needs_command_tag");
+
+        if self.cmd.is_subcommand_required_set() {
+            for f in self.cmd.get_non_positionals() {
+                debug!("Usage::needs_command_tag:iter: f={}", f.get_id());
+
+                // Don't print `<COMMANDS>` when help or version arguments are present
+                if used.contains(f.get_id())
+                    && matches!(
+                        f.get_action(),
+                        ArgAction::Help
+                            | ArgAction::HelpShort
+                            | ArgAction::HelpLong
+                            | ArgAction::Version
+                    )
+                {
+                    debug!("Usage::needs_command_tag:iter: <COMMAND> not required");
+                    return false;
+                };
+            }
+            debug!("Usage::needs_command_tag: <COMMAND> required");
+            return true;
+        }
+        debug!("Usage::needs_command_tag: <COMMAND> not required");
+        false
     }
 
     // Determines if we need the `[OPTIONS]` tag in the usage string
