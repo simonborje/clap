@@ -1,4 +1,4 @@
-use clap::{arg, error::ErrorKind, Arg, ArgAction, Command};
+use clap::{Arg, ArgAction, Command, arg, error::ErrorKind};
 
 use super::utils;
 use snapbox::assert_data_eq;
@@ -502,7 +502,10 @@ For more information, try 'help'.
     #[cfg(feature = "suggestions")]
     {
         let err = cmd.clone().try_get_matches_from(["baz"]).unwrap_err();
-        utils::assert_error(err, ErrorKind::InvalidSubcommand, str![[r#"
+        utils::assert_error(
+            err,
+            ErrorKind::InvalidSubcommand,
+            str![[r#"
 error: unrecognized subcommand 'baz'
 
   tip: a similar subcommand exists: 'bar'
@@ -511,7 +514,9 @@ Usage: <COMMAND>
 
 For more information, try 'help'.
 
-"#]], true);
+"#]],
+            true,
+        );
     }
 
     // Verify whatever we did to get the above to work didn't disable `--help` and `--version`.
@@ -634,4 +639,45 @@ fn duplicate_subcommand_alias() {
         .subcommand(Command::new("repeat"))
         .subcommand(Command::new("unique").alias("repeat"))
         .build();
+}
+
+#[test]
+#[cfg(feature = "error-context")]
+#[cfg(feature = "suggestions")]
+fn help_or_version_argument_flag_suggestion_with_subcommand_required() {
+    let cmd = Command::new("test")
+        .subcommand_required(true)
+        .version("1.0.0")
+        .args([Arg::new("my_version")
+            .long("my-version")
+            .action(ArgAction::Version)])
+        .subcommand(
+            Command::new("sub_command")
+                .subcommand_required(true)
+                .subcommand(Command::new("sub_sub_command")),
+        );
+
+    let message = str![[r#"
+error: unexpected argument '--my-versio' found
+
+  tip: a similar argument exists: '--my-version'
+
+Usage: test --my-version
+
+For more information, try '--help'.
+
+"#]];
+    utils::assert_output(cmd.clone(), "test --my-versio", message, true);
+
+    let message = str![[r#"
+error: unexpected argument '--hel' found
+
+  tip: a similar argument exists: '--help'
+
+Usage: test sub_command --help
+
+For more information, try '--help'.
+
+"#]];
+    utils::assert_output(cmd, "test sub_command --hel", message, true);
 }
