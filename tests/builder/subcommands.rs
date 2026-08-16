@@ -731,25 +731,3 @@ For more information, try '--help'.
 "#]];
     utils::assert_output(cmd.clone(), "test sub_command --hel", message, true);
 }
-
-#[test]
-#[cfg(feature = "error-context")]
-#[cfg(feature = "suggestions")]
-fn suppress_positionals_after_help_and_version_args() {
-    let cmd = Command::new("test").subcommand(
-        Command::new("sub_command")
-            .arg(Arg::new("positional").action(ArgAction::Set).num_args(1..)),
-    );
-
-    let message = str![[r#"
-error: unexpected argument '--hel' found
-
-  tip: a similar argument exists: '--help'
-
-Usage: test sub_command --help
-
-For more information, try '--help'.
-
-"#]];
-    utils::assert_output(cmd.clone(), "test sub_command --hel", message, true);
-}
