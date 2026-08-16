@@ -227,6 +227,13 @@ impl Usage<'_> {
         debug!("Usage::needs_command_tag");
 
         if self.cmd.is_subcommand_required_set() {
+            if self.cmd.is_args_conflicts_with_subcommands_set() && !used.is_empty() {
+                debug!(
+                    "Usage::needs_command_tag: args present and conflict with subcommand, command tag not required"
+                );
+                // Don't print command tag when arguments are present and conflict with subcommands
+                return false;
+            }
             if self.help_or_version_in_args(used) {
                 debug!(
                     "Usage::needs_command_tag:iter: help or version arg present, command tag not required"
