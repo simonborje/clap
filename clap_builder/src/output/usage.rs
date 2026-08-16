@@ -360,41 +360,44 @@ impl Usage<'_> {
             }
         }
 
-        for pos in self.cmd.get_positionals() {
-            if pos.is_hide_set() {
-                continue;
-            }
-            if required_groups_members.contains(pos.get_id()) {
-                continue;
-            }
+        // Don't print positionals if help or version arguments are present
+        if !self.help_or_version_in_args(incls) {
+            for pos in self.cmd.get_positionals() {
+                if pos.is_hide_set() {
+                    continue;
+                }
+                if required_groups_members.contains(pos.get_id()) {
+                    continue;
+                }
 
-            let index = pos.get_index().unwrap();
-            let new_len = index + 1;
-            if required_positionals.len() < new_len {
-                required_positionals.resize(new_len, None);
-            }
-            if required_positionals[index].is_some() {
-                if pos.is_last_set() {
-                    let styled = required_positionals[index].take().unwrap();
-                    let mut new = StyledStr::new();
-                    let _ = write!(new, "{literal}--{literal:#} ");
-                    new.push_styled(&styled);
-                    required_positionals[index] = Some(new);
+                let index = pos.get_index().unwrap();
+                let new_len = index + 1;
+                if required_positionals.len() < new_len {
+                    required_positionals.resize(new_len, None);
                 }
-            } else {
-                let mut styled;
-                if pos.is_last_set() {
-                    styled = StyledStr::new();
-                    let _ = write!(styled, "{literal}[--{literal:#} ");
-                    styled.push_styled(&pos.stylized(self.styles, Some(true)));
-                    let _ = write!(styled, "{literal}]{literal:#}");
+                if required_positionals[index].is_some() {
+                    if pos.is_last_set() {
+                        let styled = required_positionals[index].take().unwrap();
+                        let mut new = StyledStr::new();
+                        let _ = write!(new, "{literal}--{literal:#} ");
+                        new.push_styled(&styled);
+                        required_positionals[index] = Some(new);
+                    }
                 } else {
-                    styled = pos.stylized(self.styles, Some(false));
+                    let mut styled;
+                    if pos.is_last_set() {
+                        styled = StyledStr::new();
+                        let _ = write!(styled, "{literal}[--{literal:#} ");
+                        styled.push_styled(&pos.stylized(self.styles, Some(true)));
+                        let _ = write!(styled, "{literal}]{literal:#}");
+                    } else {
+                        styled = pos.stylized(self.styles, Some(false));
+                    }
+                    required_positionals[index] = Some(styled);
                 }
-                required_positionals[index] = Some(styled);
-            }
-            if pos.is_last_set() && force_optional {
-                required_positionals[index] = None;
+                if pos.is_last_set() && force_optional {
+                    required_positionals[index] = None;
+                }
             }
         }
 
