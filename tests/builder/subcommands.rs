@@ -682,3 +682,74 @@ For more information, try '--help'.
     utils::assert_output(cmd, "test sub_command --hel", message, true);
 }
 
+#[test]
+#[cfg(feature = "error-context")]
+#[cfg(feature = "suggestions")]
+fn suppress_command_suggestion_on_argument_conflicting_with_subcommand() {
+    let cmd = Command::new("test")
+        .subcommand_required(true)
+        .args_conflicts_with_subcommands(true)
+        .version("1.0.0")
+        .args([Arg::new("arg1").long("arg1").action(ArgAction::SetTrue)])
+        .subcommand(
+            Command::new("sub_command")
+                .subcommand_required(true)
+                .subcommand(Command::new("sub_sub_command")),
+        );
+
+    let message = str![[r#"
+error: unexpected argument '--arg' found
+
+  tip: a similar argument exists: '--arg1'
+
+Usage: test --arg1
+
+For more information, try '--help'.
+
+"#]];
+    utils::assert_output(cmd.clone(), "test --arg", message, true);
+}
+
+#[test]
+#[cfg(feature = "error-context")]
+#[cfg(feature = "suggestions")]
+fn suppress_positionals_after_help_and_version_args() {
+    let cmd = Command::new("test").subcommand(
+        Command::new("sub_command")
+            .arg(Arg::new("positional").action(ArgAction::Set).num_args(1..)),
+    );
+
+    let message = str![[r#"
+error: unexpected argument '--hel' found
+
+  tip: a similar argument exists: '--help'
+
+Usage: test sub_command --help
+
+For more information, try '--help'.
+
+"#]];
+    utils::assert_output(cmd.clone(), "test sub_command --hel", message, true);
+}
+
+#[test]
+#[cfg(feature = "error-context")]
+#[cfg(feature = "suggestions")]
+fn suppress_positionals_after_help_and_version_args() {
+    let cmd = Command::new("test").subcommand(
+        Command::new("sub_command")
+            .arg(Arg::new("positional").action(ArgAction::Set).num_args(1..)),
+    );
+
+    let message = str![[r#"
+error: unexpected argument '--hel' found
+
+  tip: a similar argument exists: '--help'
+
+Usage: test sub_command --help
+
+For more information, try '--help'.
+
+"#]];
+    utils::assert_output(cmd.clone(), "test sub_command --hel", message, true);
+}
